@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Khung ảnh EXIF</title>
+<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Montserrat:wght@400;700&family=Quicksand:wght@400;700&family=Oswald:wght@400;700&family=Playfair+Display:wght@400;700&family=Lora:wght@400;700&family=Dancing+Script:wght@400;700&family=Pacifico&family=Charm:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f4f2ff;--card:#fff;--ink:#1f1a38;--mut:#6b6685;--seg:#ece9fa;--on:#fff;--acc:#6a46e5;--g:linear-gradient(120deg,#6a46e5,#d6409f);color-scheme:light}
+:root[data-theme=dark]{--bg:#100d22;--card:#1b1735;--ink:#f1eeff;--mut:#a7a1c8;--seg:#2b2650;--on:#4a4282;--acc:#a58cff;color-scheme:dark}
+body{margin:0;color:var(--ink);font:14px/1.45 "Be Vietnam Pro",system-ui,sans-serif;min-height:100vh;background:radial-gradient(60vw 50vh at 0 0,#8b6cff44,transparent),radial-gradient(50vw 50vh at 100% 10%,#ff6fb53d,transparent),radial-gradient(60vw 60vh at 60% 100%,#3cc8ff33,transparent),var(--bg);background-attachment:fixed}
+button,input,select{font-family:inherit}
+header{display:flex;justify-content:space-between;align-items:center;height:64px;padding:0 20px}
+h1{font-size:22px;margin:0;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}
+main{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:20px;padding:0 20px 20px;height:calc(100vh - 64px)}
+#stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:0;min-width:0}
+canvas{max-width:100%;max-height:calc(100vh - 190px);min-height:0;filter:drop-shadow(0 14px 28px #1a0f4a40)}
+#drop{display:block;text-align:center;border:2px dashed #8b6cff88;border-radius:20px;background:#8b6cff12;font-weight:600;padding:60px 40px;cursor:pointer}
+body.has #drop{padding:8px 18px}
+aside{background:var(--card);border:1px solid #8b6cff33;border-radius:22px;box-shadow:0 18px 50px #6a46e526;overflow:auto;padding:14px 16px 0}
+label.t{display:block;font-weight:600;margin:10px 0 4px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--seg);border-radius:12px;padding:4px}
+.seg button{flex:1 0 auto;min-height:34px;border:0;background:none;color:var(--ink);padding:4px 10px;border-radius:9px;cursor:pointer}
+.seg button.on{background:var(--on);color:var(--acc);font-weight:600;box-shadow:0 2px 8px #6a46e538}
+#fontOpt .seg,#filterOpt .seg{display:grid;grid-template-columns:repeat(4,1fr)}
+#fontOpt button,#filterOpt button{padding:4px 2px;font-size:13px}
+.fx{display:flex;align-items:center;gap:12px;margin-top:10px;white-space:nowrap}
+input[type=range]{width:100%;height:28px;accent-color:var(--acc)}
+input[type=checkbox]{width:18px;height:18px;vertical-align:-4px;accent-color:var(--acc)}
+input:not([type=checkbox],[type=range],[type=file]),select{width:100%;padding:8px;border-radius:8px;border:1px solid var(--seg);background:var(--card);color:var(--ink);font-size:14px}
+details{border-top:1px solid var(--seg)}
+.list{margin-top:14px}
+summary{display:flex;justify-content:space-between;align-items:center;padding:13px 2px;font-weight:600;cursor:pointer;list-style:none}
+summary::after{content:"+";font-size:20px;color:var(--acc)}
+details[open]>summary::after{content:"−"}
+details>div{padding-bottom:12px}
+.it{display:grid;grid-template-columns:104px 1fr 112px;gap:8px;align-items:center;margin-top:6px}
+.it select{padding:5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.sl{display:block;margin-top:8px}
+h2{font-size:14px;margin:14px 0 0}
+.out{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--seg);padding:4px 0 12px}
+.btn{border:1px solid transparent;border-radius:22px;padding:9px 16px;background:var(--g);color:#fff;font-weight:600;cursor:pointer}
+.btn.line{background:var(--seg);color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.note{color:var(--mut);font-size:13px;margin:4px 0}
+@media(max-width:860px){
+header{height:56px;padding:0 12px}
+main{display:block;height:auto;padding:0 10px 10px}
+#stage{position:sticky;top:0;z-index:3;height:42dvh;padding:6px 0;background:var(--bg)}
+canvas{max-height:calc(42dvh - 60px)}
+body.has #info{display:none}
+aside{overflow:visible}
+.out{position:static}
+#fontOpt .seg,#filterOpt .seg{display:flex;flex-wrap:nowrap;overflow-x:auto}
+#fontOpt button,#filterOpt button{flex:none;padding:4px 12px}
+.it{grid-template-columns:1fr 1fr}
+.it input{grid-row:2;grid-column:1/-1}
+input:not([type=checkbox],[type=range],[type=file]),select{font-size:16px}
+}
+.help{font-size:13px;margin-top:10px}.help ol{padding-left:20px;margin:6px 0}.help li{margin-bottom:5px}.help a{color:var(--acc)}.help code{background:var(--seg);border-radius:4px;padding:1px 4px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><h1>Khung ảnh EXIF</h1><button class="btn line" id="theme">Chế độ tối</button></header>
+<main>
+<section id="stage">
+  <label id="drop"><span id="dropT">Bấm để chọn ảnh, hoặc kéo thả ảnh vào đây</span><input type="file" id="file" accept="image/*" hidden></label>
+  <p class="note" id="info">Ảnh được xử lý ngay trên máy bạn.</p>
+  <canvas id="cv" width="0" height="0"></canvas>
+</section>
+<aside>
+<div id="frame"></div>
+<div class="fx"><label><input type="checkbox" id="shadow"> Bóng đổ</label>Bo góc<input type="range" id="radius" min="0" max="50" value="10" aria-label="Bo góc"></div>
+<div id="fontOpt"></div>
+<div id="filterOpt"></div><label class="sl">Độ mạnh bộ lọc<input type="range" id="amt" min="0" max="100" value="100"></label>
+<div class="list">
+<details name="acc"><summary>Chữ và màu</summary><div><div id="items"></div></div></details>
+<details name="acc"><summary>Chỉnh ảnh</summary><div><label class="sl">Làm mịn<input type="range" id="smooth" min="0" max="100" value="0"></label><label class="sl">Làm nét<input type="range" id="sharp" min="0" max="100" value="0"></label><label class="sl">Nhiệt màu (lạnh đến ấm)<input type="range" id="temp" min="-50" max="50" value="0"></label><label class="sl">Độ sáng<input type="range" id="br" min="50" max="150" value="100"></label><label class="sl">Tương phản<input type="range" id="ct" min="50" max="150" value="100"></label><label class="sl">Bão hòa<input type="range" id="sat" min="0" max="200" value="100"></label><label class="sl">Tối góc<input type="range" id="vig" min="0" max="80" value="0"></label><div class="row"><button class="btn line" id="reset">Đặt lại chỉnh ảnh</button></div></div></details>
+<details name="acc"><summary>Thông tin ảnh</summary><div><div class="two" id="fields"></div></div></details>
+</div>
+<details><summary>Cài đặt Google Drive</summary><div><label class="t" for="cid">OAuth Client ID</label><input id="cid" placeholder="xxxx.apps.googleusercontent.com">
+<div class="help">
+<b>Cách lấy OAuth Client ID (làm một lần)</b>
+<ol>
+<li>Mở <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Google Cloud, trang Clients</a>, đăng nhập rồi tạo hoặc chọn một project.</li>
+<li>Bật <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Drive API</a> cho project đó (bấm Enable).</li>
+<li>Nếu được yêu cầu cấu hình ứng dụng: điền tên và email, phần Audience chọn External.</li>
+<li>Ở mục Audience, thêm Gmail của bạn vào Test users.</li>
+<li>Ở mục Clients, bấm Create client, chọn loại Web application.</li>
+<li>Ở Authorized JavaScript origins, thêm địa chỉ trang này: <code id="origin"></code>. Nếu chạy trên máy, thêm cả <code>http://localhost</code>.</li>
+<li>Bấm Create, sao chép <b>Client ID</b> (đuôi .apps.googleusercontent.com) và dán vào ô trên. Không cần Client Secret.</li>
+</ol>
+<p class="note">Thay đổi trên Google có thể mất từ 5 phút đến vài giờ mới có hiệu lực. Lỗi origin_mismatch nghĩa là địa chỉ ở bước 6 chưa khớp.</p>
+</div></div></details>
+<div class="out">
+  <div id="sizeOpt"></div>
+  <div class="row">
+    <button class="btn" id="dl" disabled>Tải ảnh</button>
+    <button class="btn line" id="drive" disabled>Lưu vào Google Drive</button>
+    <button class="btn line" id="login">Đăng nhập Google</button>
+  </div>
+  <p class="note" id="status" role="status"></p>
+</div>
+</aside>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+const o={border:'bottom',thick:'m',bg:'white',ratio:'0',font:'vn',filter:'none',size:'0'};
+const fonts={vn:['Hiện đại','Be Vietnam Pro'],mont:['Mạnh mẽ','Montserrat'],round:['Bo tròn','Quicksand'],tall:['Cao gầy','Oswald'],play:['Tạp chí','Playfair Display'],lora:['Cổ điển','Lora'],dance:['Bay bổng','Dancing Script'],paci:['Vui nhộn','Pacifico'],charm:['Thư pháp','Charm'],mono:['Máy chữ','JetBrains Mono']};
+const groups=[
+ ['filter','Bộ lọc',{none:'Gốc',bright:'Tươi sáng',clear:'Trong trẻo',skin:'Da hồng',food:'Món ngon',sunset:'Hoàng hôn',cine:'Điện ảnh',fade:'Phim nhạt',sepia:'Hoài cổ',warm:'Ấm',cool:'Lạnh',bw:'Đen trắng'},'filterOpt'],
+ ['border','Viền',{bottom:'Chỉ cạnh dưới',big:'Cạnh dưới lớn',all:'Đều 4 cạnh'},'frame'],
+ ['bg','Nền khung',{white:'Trắng',black:'Đen',color:'Màu từ ảnh',blur:'Ảnh mờ'},'frame'],
+ ['font','Phông chữ',Object.fromEntries(Object.entries(fonts).map(([k,v])=>[k,v[0]])),'fontOpt'],
+ ['thick','Độ dày',{s:'Mỏng',m:'Vừa',l:'Dày'},'frame'],
+ ['ratio','Tỉ lệ',{0:'Theo ảnh',1:'1:1',.8:'4:5',.5625:'9:16'},'frame'],
+ ['size','Kích thước',{0:'Gốc',4096:'4096 px',2048:'2048 px',1080:'1080 px'},'sizeOpt']];
+const fields={make:['Hãng','SONY'],model:['Tên máy','ZV-E10'],lens:['Ống kính','Sigma 18-50mm F2.8'],focal:['Tiêu cự','27mm'],f:['Khẩu độ','f/4'],speed:['Tốc độ','1/60s'],iso:['ISO','ISO 400'],date:['Ngày chụp','22/11/2026'],author:['Tác giả','© Tên của bạn']};
+const items={brand:'Tên hãng',model:'Tên máy',lens:'Ống kính',exp:'Thông số',date:'Ngày chụp',author:'Tác giả'};
+const colors={auto:'Tự động',white:'Trắng',black:'Đen',red:'Đỏ',gold:'Vàng đồng',blue:'Xanh',vivid:'Nổi từ ảnh',avg:'Trung bình ảnh',glass:'Kính mờ'};
+function paint(){document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',o[b.dataset.k]===b.dataset.v))}
+for(const [k,name,vals,host] of groups){
+  const d=document.createElement('div');
+  d.innerHTML=`<label class="t">${name}</label><div class="seg">${Object.entries(vals).map(([v,t])=>`<button data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`;
+  $(host).append(d);
+}
+$('fields').innerHTML=Object.entries(fields).map(([k,[n,p]])=>`<div${k==='lens'||k==='author'?' style="grid-column:1/-1"':''}><label class="t" for="f_${k}">${n}</label><input id="f_${k}" placeholder="${p}"></div>`).join('');
+$('items').innerHTML=Object.entries(items).map(([k,n])=>`<div class="it"><label><input type="checkbox" id="s_${k}" ${k==='date'?'':'checked'}> ${n}</label><input type="range" id="z_${k}" min="60" max="180" value="100" aria-label="Cỡ ${n}"><select id="c_${k}" aria-label="Màu ${n}">${Object.entries(colors).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>`).join('');
+$('reset').onclick=()=>{o.filter='none';for(const i of ['br','ct','sat','vig','temp','smooth','sharp','amt'])$(i).value=$(i).defaultValue;paint();draw()};
+document.querySelector('aside').addEventListener('click',e=>{const d=e.target.dataset;if(d.k){o[d.k]=d.v;paint();draw()}});
+document.querySelector('aside').addEventListener('input',e=>{if(e.target.id!=='cid')draw()});
+document.querySelectorAll('[data-k=font]').forEach(b=>b.style.fontFamily=`"${fonts[b.dataset.v][1]}"`);
+paint();
+
+function theme(t){
+  document.documentElement.dataset.theme=t;store.set('theme',t);
+  $('theme').textContent=t==='dark'?'Chế độ sáng':'Chế độ tối';
+}
+
+let img=null,avg=[128,128,128],vivid=[128,128,128],name='anh',cache={};
+const looks={
+  bright:(r,g,b)=>[r*1.06+10,g*1.06+10,b*1.06+10],
+  clear:(r,g,b,l)=>[(r-l)*1.1+l*1.03+4,(g-l)*1.12+l*1.05+6,(b-l)*1.15+l*1.08+10],
+  skin:(r,g,b)=>[r*1.04+12,g*1.01+7,b*1.01+8],
+  food:(r,g,b,l)=>[(l+(r-l)*1.3)*1.07,(l+(g-l)*1.25)*1.02,(l+(b-l)*1.15)*.94],
+  sunset:(r,g,b)=>[r*1.14+8,g*.98,b*.82+6],
+  cine:(r,g,b,l)=>{const t=(l-128)/128*22;return[r+t,g+4,b-t]},
+  fade:(r,g,b)=>[r*.82+38,g*.82+34,b*.8+34],
+  sepia:(r,g,b,l)=>[l*1.07+20,l*.94+10,l*.77],
+  warm:(r,g,b)=>[r*1.08,g,b*.9],
+  cool:(r,g,b)=>[r*.92,g,b*1.1],
+  bw:(r,g,b,l)=>[l,l,l]};
+function soft(src,f){
+  const a=document.createElement('canvas');a.width=Math.max(1,Math.round(src.width/f));a.height=Math.max(1,Math.round(src.height/f));
+  a.getContext('2d').drawImage(src,0,0,a.width,a.height);
+  const b=document.createElement('canvas');b.width=src.width;b.height=src.height;
+  const c=b.getContext('2d',{willReadFrequently:true});c.imageSmoothingQuality='high';c.drawImage(a,0,0,b.width,b.height);
+  return c.getImageData(0,0,b.width,b.height).data;
+}
+function photo(w,h){
+  const n=id=>+$(id).value;
+  const B=n('br')/100,C=n('ct')/100,S=n('sat')/100,V=n('vig')/100,T=n('temp'),M=n('smooth')/100,N=n('sharp')/100,A=n('amt')/100;
+  const key=[img.src,w,h,o.filter,B,C,S,V,T,M,N,A].join();
+  if(cache.key===key)return cache.cv;
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const c=cv.getContext('2d',{willReadFrequently:true});c.imageSmoothingQuality='high';c.drawImage(img,0,0,w,h);
+  const look=looks[o.filter];
+  if(look||B!==1||C!==1||S!==1||T||M||N){
+    const data=c.getImageData(0,0,w,h),p=data.data,long=Math.max(w,h);
+    const sm=M?soft(cv,Math.max(2,long/400)):null,sh=N?soft(cv,Math.max(1.5,long/1200)):null;
+    for(let i=0;i<p.length;i+=4){
+      let r=p[i],g=p[i+1],b=p[i+2];
+      if(sm){const d=Math.abs(r-sm[i])+Math.abs(g-sm[i+1])+Math.abs(b-sm[i+2]),k=M*Math.max(0,1-d/90);r+=(sm[i]-r)*k;g+=(sm[i+1]-g)*k;b+=(sm[i+2]-b)*k}
+      if(sh){r+=(p[i]-sh[i])*N;g+=(p[i+1]-sh[i+1])*N;b+=(p[i+2]-sh[i+2])*N}
+      if(look){const q=look(r,g,b,r*.3+g*.59+b*.11);r+=(q[0]-r)*A;g+=(q[1]-g)*A;b+=(q[2]-b)*A}
+      r+=T*.6;b-=T*.6;
+      const l=r*.3+g*.59+b*.11;r=l+(r-l)*S;g=l+(g-l)*S;b=l+(b-l)*S;
+      p[i]=(r*B-128)*C+128;p[i+1]=(g*B-128)*C+128;p[i+2]=(b*B-128)*C+128;
+    }
+    c.putImageData(data,0,0);
+  }
+  if(V){const R=Math.hypot(w,h)/2,gr=c.createRadialGradient(w/2,h/2,R*.4,w/2,h/2,R);gr.addColorStop(0,'#0000');gr.addColorStop(1,`rgba(0,0,0,${V})`);c.fillStyle=gr;c.fillRect(0,0,w,h)}
+  cache={key,cv};return cv;
+}
+async function load(file){
+  if(!file)return;
+  const im=new Image();im.src=URL.createObjectURL(file);
+  try{await im.decode()}catch{$('info').textContent='Trình duyệt không mở được ảnh này. Hãy đổi sang JPG hoặc PNG.';return}
+  img=im;document.body.classList.add('has');$('dropT').textContent='Đổi ảnh';name=file.name.replace(/\.[^.]+$/,'');
+  let x={};try{x=await exifr.parse(file)||{}}catch{}
+  const t=x.ExposureTime,d=x.DateTimeOriginal;
+  const vals={make:x.Make,model:x.Model,lens:x.LensModel,
+    focal:x.FocalLength&&+x.FocalLength.toFixed(1)+'mm',f:x.FNumber&&'f/'+x.FNumber,
+    speed:t&&(t<1?'1/'+Math.round(1/t):t)+'s',iso:x.ISO&&'ISO '+x.ISO,
+    date:d instanceof Date?d.toLocaleDateString('vi-VN'):''};
+  for(const k in vals)$('f_'+k).value=vals[k]||'';
+  $('info').textContent=x.Model||x.FNumber?'Đã đọc EXIF. Bạn vẫn có thể sửa từng ô.':'Ảnh không có thông tin EXIF. Hãy nhập tay ở mục Thông tin ảnh.';
+  const c=document.createElement('canvas').getContext('2d');c.canvas.width=c.canvas.height=1;
+  c.drawImage(im,0,0,1,1);avg=[...c.getImageData(0,0,1,1).data].slice(0,3);
+  c.canvas.width=c.canvas.height=32;c.drawImage(im,0,0,32,32);
+  const px=c.getImageData(0,0,32,32).data;let best=-1;
+  for(let i=0;i<px.length;i+=4){const q=[px[i],px[i+1],px[i+2]],hi=Math.max(...q),score=(hi-Math.min(...q))*hi;if(score>best){best=score;vivid=q}}
+  $('dl').disabled=false;sync();draw();
+}
+$('file').onchange=e=>load(e.target.files[0]);
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files[0])});
+
+function render(cv,long){
+  const W=img.naturalWidth,H=img.naturalHeight,u=Math.min(W,H);
+  const t={s:0,m:1,l:2}[o.thick];
+  const r=+o.ratio,pad=o.border==='all'?u*[.02,.035,.055][t]:r?u*.025:0;
+  const v=k=>$('f_'+k).value.trim();
+  const text={brand:v('make').split(' ')[0].toUpperCase(),model:v('model'),lens:v('lens'),exp:['focal','f','speed','iso'].map(v).filter(Boolean).join('  '),date:v('date'),author:v('author')};
+  const base=u*[.09,.12,.15][t];
+  const col=lines=>lines.map(l=>l.filter(([k])=>$('s_'+k).checked&&text[k]).map(([k,f,b])=>({k,t:text[k],b,px:base*f*$('z_'+k).value/100}))).filter(l=>l.length);
+  const L=col([[['model',.23,1]],[['lens',.17]]]),R=col([[['exp',.23,1]],[['date',.17],['author',.17]]]),Br=col([[['brand',.23,1]]]);
+  const lh=l=>Math.max(...l.map(g=>g.px))*1.4,tall=a=>a.reduce((n,l)=>n+lh(l),0);
+  const bar=Math.max(base,tall(L)*1.25,tall(R)*1.25,tall(Br)*1.25)*(o.border==='big'?1.5:1);
+  const fw=W+pad*2,fh=H+pad+bar;
+  let ow=fw,oh=fh;
+  if(r){if(fw/fh>r)oh=fw/r;else ow=fh*r}
+  const s=long?Math.min(1,long/Math.max(ow,oh)):1;
+  cv.width=Math.round(ow*s);cv.height=Math.round(oh*s);
+  const P=photo(Math.max(1,Math.round(W*s)),Math.max(1,Math.round(H*s)));
+  const c=cv.getContext('2d');c.imageSmoothingQuality='high';c.scale(s,s);
+  const rad=u*$('radius').value/1000,flush=!pad&&!r;
+  if(flush&&rad){c.beginPath();c.roundRect(0,0,ow,oh,rad);c.clip()}
+  cv.dataset.type=flush&&rad?'image/png':'image/jpeg';
+  let light=o.bg==='white';
+  if(o.bg==='blur'){
+    const m=document.createElement('canvas');m.width=32;m.height=Math.max(1,Math.round(32*oh/ow));
+    const k=Math.max(m.width/P.width,m.height/P.height);
+    m.getContext('2d').drawImage(P,(m.width-P.width*k)/2,(m.height-P.height*k)/2,P.width*k,P.height*k);
+    c.drawImage(m,0,0,ow,oh);c.fillStyle='#0006';
+  }else if(o.bg==='color'){
+    c.fillStyle=`rgb(${avg})`;light=avg[0]*.3+avg[1]*.59+avg[2]*.11>140;
+  }else c.fillStyle=light?'#fff':'#000';
+  c.fillRect(0,0,ow,oh);
+  const x=(ow-fw)/2+pad,y=(oh-fh)/2+pad;
+  const shape=()=>{c.beginPath();c.roundRect(x,y,W,H,flush?0:rad)};
+  if($('shadow').checked){c.save();c.shadowColor='#0008';c.shadowBlur=u*.03*s;c.shadowOffsetY=u*.008*s;shape();c.fill();c.restore()}
+  c.save();shape();c.clip();c.drawImage(P,x,y,W,H);c.restore();
+
+  const font=`"${fonts[o.font][1]}",sans-serif`;
+  const ink=light?'#111':'#fff',sub=light?'#666':'#bbb';
+  const tune=q=>`rgb(${q.map(n=>Math.round(light?n*.6:n+(255-n)*.45))})`;
+  const paintOf=g=>({auto:g.b?ink:sub,white:'#fff',black:'#111',red:'#e5484d',gold:'#c99a2e',blue:'#2b7de9',vivid:tune(vivid),avg:tune(avg),glass:ink})[$('c_'+g.k).value];
+  const F=g=>`${g.b?700:400} ${g.px}px ${font}`,sp=base*.08,gap=base*.2,side=Math.max(pad,base*.3);
+  const lw=l=>l.reduce((n,g)=>{c.font=F(g);return n+(g.w=c.measureText(g.t).width)},sp*(l.length-1));
+  const cw=a=>Math.max(0,...a.map(lw));
+  const wl=cw(L),wr=cw(R),wb=cw(Br),bw=wb?wb+(wr?gap*2:0):0;
+  const k=Math.min(1,(W-side*2)/(wl+wr+bw+gap*2));
+  c.save();
+  c.translate((ow-fw)/2,y+H+bar/2);c.scale(k,k);
+  const block=(a,px,right)=>{
+    let yy=-tall(a)/2;c.textAlign='left';c.textBaseline='middle';
+    for(const l of a){
+      yy+=lh(l)/2;let xx=right?px-lw(l):px;
+      for(const g of l){
+        if($('c_'+g.k).value==='glass'){
+          c.beginPath();c.roundRect(xx-g.px*.25,yy-g.px*.65,g.w+g.px*.5,g.px*1.3,g.px*.4);
+          c.fillStyle=light?'#7882911f':'#ffffff2e';c.fill();
+          c.strokeStyle=light?'#7882914d':'#ffffff80';c.lineWidth=g.px*.05;c.stroke();
+        }
+        c.font=F(g);c.fillStyle=paintOf(g);c.fillText(g.t,xx,yy);xx+=g.w+sp;
+      }
+      yy+=lh(l)/2;
+    }
+  };
+  const sd=side/k,end=fw/k-sd;
+  block(L,sd);block(R,end,true);
+  if(wb){
+    block(Br,end-wr-(wr?gap*2:0),true);
+    if(wr){c.fillStyle=sub;c.fillRect(end-wr-gap,-bar*.22,Math.max(1,bar*.012),bar*.44)}
+  }
+  c.restore();
+}
+let raf;
+function draw(){
+  if(!img)return;cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(async()=>{
+    const fam=fonts[o.font][1],txt=[...document.querySelectorAll('#fields input')].map(i=>i.value).join('')+'ẮỆỜ';
+    try{await Promise.all([400,700].map(w=>document.fonts.load(`${w} 20px "${fam}"`,txt)))}catch{}
+    render($('cv'),1600);
+  });
+}
+const toBlob=()=>new Promise((ok,no)=>{const c=document.createElement('canvas');render(c,+o.size);c.toBlob(b=>b?ok(b):no(Error('Ảnh quá lớn, hãy chọn 4096 px')),c.dataset.type,.95)});
+const fileName=b=>name+'-exif.'+(b.type==='image/png'?'png':'jpg');
+const say=t=>$('status').textContent=t;
+$('dl').onclick=async()=>{try{const a=document.createElement('a');const b=await toBlob();a.href=URL.createObjectURL(b);a.download=fileName(b);a.click()}catch(e){say(e.message)}};
+
+let token='';
+function sync(){$('drive').disabled=!(token&&img);$('login').textContent=token?'Đăng xuất':'Đăng nhập Google'}
+$('origin').textContent=location.protocol==='file:'?'http://localhost:8000 (đang mở trực tiếp file, hãy chạy qua localhost)':location.origin;
+$('cid').value=store.get('cid')||'';
+$('cid').onchange=e=>store.set('cid',e.target.value.trim());
+$('login').onclick=()=>{
+  if(token){google.accounts.oauth2.revoke(token);token='';sync();return say('Đã đăng xuất.')}
+  const id=$('cid').value.trim();
+  if(!id){$('cid').closest('details').open=true;return say('Hãy dán Client ID ở mục Cài đặt Google Drive trước.')}
+  if(location.protocol==='file:')return say('Google không cho đăng nhập khi mở file trực tiếp. Hãy chạy qua http://localhost.');
+  if(!window.google)return say('Chưa tải được thư viện Google. Kiểm tra mạng rồi thử lại.');
+  google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/drive.file',
+    callback:r=>{token=r.access_token||'';sync();say(token?'Đã đăng nhập.':'Đăng nhập không thành công.')},
+    error_callback:()=>say('Cửa sổ đăng nhập đã đóng.')}).requestAccessToken();
+};
+async function api(url,opt={}){
+  const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+token}});
+  if(r.status===401){token='';sync();throw Error('Phiên đăng nhập đã hết hạn, hãy đăng nhập lại')}
+  if(!r.ok)throw Error('Google Drive báo lỗi '+r.status);
+  return r.json();
+}
+$('drive').onclick=async()=>{
+  $('drive').disabled=true;say('Đang lưu...');
+  try{
+    const blob=await toBlob(),base='https://www.googleapis.com/drive/v3/files';
+    const folder='application/vnd.google-apps.folder';
+    const q=encodeURIComponent(`name='EXIF Frames' and mimeType='${folder}' and trashed=false`);
+    let id=(await api(base+'?q='+q)).files[0]?.id;
+    if(!id)id=(await api(base,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'EXIF Frames',mimeType:folder})})).id;
+    const body=new FormData();
+    body.append('metadata',new Blob([JSON.stringify({name:fileName(blob),parents:[id]})],{type:'application/json'}));
+    body.append('file',blob);
+    await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',body});
+    say('Đã lưu vào thư mục "EXIF Frames" trên Drive.');
+  }catch(e){say(e.message)}
+  sync();
+};
+$('theme').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+theme(store.get('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+</script>
+</body>
+</html>
